@@ -1,3 +1,4 @@
+library(docopt)
 # Downloading raw data
 # The download is skipped if the file is already present, so re-knitting doesn't
 # hit the server each time.
