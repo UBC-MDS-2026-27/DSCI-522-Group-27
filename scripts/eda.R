@@ -16,25 +16,6 @@ args <- docopt::docopt(usage)
 output_dir <- args[["output_dir"]]
 bank_df <- readr::read_csv(args[["input"]], show_col_types = FALSE)
 
-required_columns <- c(
-  "age", "marital", "job", "education", "default",
-  "balance", "housing", "loan", "y"
-)
-
-missing_columns <- setdiff(required_columns, names(bank_df))
-
-if (length(missing_columns) > 0) {
-  stop("Missing required columns: ", paste(missing_columns, collapse = ", "))
-}
-
-if (nrow(bank_df) == 0) {
-  stop("The training CSV contains no rows.")
-}
-
-if (anyNA(bank_df$y) || !setequal(unique(bank_df$y), c("no", "yes"))) {
-  stop("The target column 'y' must contain both 'no' and 'yes', with no missing values.")
-}
-
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
 # Class balance of the target (term deposit subscription).
