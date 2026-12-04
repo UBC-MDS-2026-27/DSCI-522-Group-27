@@ -1,5 +1,6 @@
 library(dplyr)
 library(ggplot2)
+library(docopt)
 
 usage <- "Generate exploratory summaries for the bank marketing training set.
 
