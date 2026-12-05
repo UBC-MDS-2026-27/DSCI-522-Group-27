@@ -11,18 +11,6 @@ date: "2026-11-19"
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
 ```
 
-```{r}
-set.seed(522)
-#### Load libraries
-#| include: false
-library(tidyverse)
-library(ggplot2)
-library(readr)
-library(tidymodels)
-library(knitr)
-library(rsample)
-```
-
 # Summary
 
 Only a small share of clients contacted through phone sales agree to subscribe to a term deposit: in our data, about 12% of contacted clients subscribed. Because every call costs the bank money and staff time, this makes phone marketing costly. In this project we aim to improve the efficiency of this type of marketing by asking whether information available before a call (a client's demographic characteristics, financial health and the outcome of the previous campaign) can predict whether the client will subscribe. We trained a logistic regression model on the UCI Bank Marketing dataset (Moro, Rita, et al., 2014). On the test set, the model had an F1 of 0.3507 and correctly identified 472 of the 1,058 actual subscribers. These results suggest that pre-call information carries some useful signal, but at the tuned 0.15 classification threshold the model still missed most subscribers. The model also assumes linear relationships, which may miss patterns such as the U-shaped relationship between age and subscription, and it was evaluated on a single test split, so its performance in future campaigns may differ.
@@ -51,58 +39,7 @@ We divided the explanatory variables used in this analysis into three groups, sh
 
 : Explanatory variables used in this analysis, grouped by type. {#tbl-variables}
 
-```{r}
-# Downloading raw data
-# The download is skipped if the file is already present, so re-knitting doesn't
-# hit the server each time.
-data_url <- "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip"
-raw_dir  <- file.path("..", "data", "raw")
-dir.create(raw_dir, recursive = TRUE, showWarnings = FALSE)
-
-zip_path <- file.path(raw_dir, "bank+marketing.zip")
-
-if (!file.exists(zip_path)) {
-  options(timeout = max(300, getOption("timeout")))   # slow connections
-  download.file(data_url, destfile = zip_path, mode = "wb")
-}
-
-# Unzip the outer archive, then the inner bank.zip (skipped if already extracted)
-if (!file.exists(file.path(raw_dir, "bank-full.csv"))) {
-  unzip(zip_path, exdir = raw_dir)
-  inner_zip <- file.path(raw_dir, "bank.zip")
-  if (file.exists(inner_zip)) unzip(inner_zip, exdir = raw_dir)
-}
-
-raw_csv <- list.files(raw_dir, pattern = "^bank-full\\.csv$",
-                      recursive = TRUE, full.names = TRUE)[1]
-stopifnot("bank-full.csv not found after unzipping" = !is.na(raw_csv))
-
-#raw_csv
-#list.files(raw_dir, recursive = TRUE)
-
-bank_raw <- read_delim(raw_csv, delim = ";", show_col_types = FALSE)
-month_levels <- c("jan", "feb", "mar", "apr", "may", "jun",
-                  "jul", "aug", "sep", "oct", "nov", "dec")
-
-# Cleaning the data
-bank_clean <- bank_raw |>
-  mutate(
-    across(where(is.character), as.factor),
-    y      = factor(y, levels = c("no", "yes")),
-    month  = factor(month, levels = month_levels)
-  ) 
-
-# Sanity checks
-stopifnot(nrow(bank_clean) == nrow(bank_raw),
-          !anyNA(bank_clean$y),
-          all(!is.na(bank_clean$month)))
-
-# Saving cleaned data
-processed_dir <- file.path("..", "data", "processed")
-dir.create(processed_dir, recursive = TRUE, showWarnings = FALSE)
-
-write_csv(bank_clean, file.path(processed_dir, "bank_clean.csv"))
-```
+The data was downloaded by `scripts/download_data.R`. It was then cleaned, checked with data validation tests and split into training and test sets by `scripts/cleaning_validation_split.R`.
 
 ## Analysis
 
@@ -110,32 +47,7 @@ We used logistic regression to predict whether a client would subscribe to a ter
 
 Before any exploration or modelling, the data was split into a training set (80%, 36,168 clients) and a test set (20%, 9,043 clients), so that the test set did not influence any of our decisions. The analysis was carried out in R (R Core Team, 2026) using the tidyverse (Wickham et al., 2019) for data wrangling and visualization and tidymodels (Kuhn & Wickham, 2020) for modelling. All variables were standardized just prior to model fitting.
 
-```{r}
-#| label: split-data
-bank_split <- initial_split(bank_clean, prop = 0.8, strata = y)
-bank_train <- training(bank_split)
-bank_test  <- testing(bank_split)
-
-write_csv(bank_train, file.path(processed_dir, "bank_train.csv"))
-write_csv(bank_test,  file.path(processed_dir, "bank_test.csv"))
-```
-
-```{r}
-#| label: tbl-split
-#| tbl-cap: "Train/test split sizes and class balance of the target (term deposit subscription)."
-
-tibble(
-  set = c("Train", "Test"),
-  n = c(nrow(bank_train), nrow(bank_test)),
-  yes_rate = c(mean(bank_train$y == "yes"), mean(bank_test$y == "yes"))
-) |>
-  kable(
-    col.names = c("Set", "Observations", "Proportion 'yes'"),
-    digits = 3,
-    format.args = list(big.mark = ","),
-    align = c("l", "r", "r")
-  )
-```
+<!-- TODO (issue D): show the train/test split table here once scripts/cleaning_validation_split.R saves it as a CSV in results/. -->
 
 # Results and Discussion
 
@@ -421,64 +333,9 @@ We converted categorical predictors to indicator variables and standardized age 
 
 ## Training-set evaluation
 
-We chose to use a classification model using a Logistic Regression with all nine predictors. To predict whether a client would accept the term deposit, We compared ten classification thresholds using stratified five-fold cross-validation and checked across a range of possible thresholds below 0.5 due to the heavily imbalanced classes in our dataset. We found that a threshold of 0.15 was optimal among the thresholds tested due to having the highest mean F1 score. Because the threshold was selected using only training-data folds, the test set gives an unbiased estimate of performance.
+We chose to use a classification model using a Logistic Regression with all nine predictors. To predict whether a client would accept the term deposit, We compared ten classification thresholds using stratified five-fold cross-validation and checked across a range of possible thresholds below 0.5 due to the heavily imbalanced classes in our dataset. Thresholds of 0.15 and 0.20 had almost the same mean F1 score (35.57% and 35.69%), and we chose 0.15 because it identified far more actual subscribers (mean recall of 45.33% compared with 30.51%), which matters more for the bank's goal of reaching likely subscribers. Because the threshold was selected using only training-data folds, the test set gives an unbiased estimate of performance.
 
-```{r}
-#| include: false
-# Read in training data
-train_df <- read_csv("../data/processed/bank_train.csv")
-
-training_data <- train_df|>
-  select(age, marital, job, education, default, balance, housing, loan, poutcome, y)|>
-  mutate(y = factor(y, levels = c("yes","no")))
-
-predictor_cols <- c(
-  "age", "marital", "job", "education", "default", "balance",
-  "housing", "loan", "poutcome")
-model_cols <- c(predictor_cols, "y")
-
-# preprocessor
-preprocessor <- recipe(y ~ ., data = training_data) |>
-  step_dummy(marital, job, education, default, housing, loan, poutcome) |>
-  step_normalize(age, balance)
-
-# logistic regression
-logistic_model <- logistic_reg() |>
-  set_engine("glm") |>
-  set_mode("classification")
-
-pipe_logistic <- workflow() |>
-  add_recipe(preprocessor) |>
-  add_model(logistic_model)
-
-# 5-fold cross validation
-folds <- vfold_cv(training_data, v = 5, strata = y)
-cv_metrics <- metric_set(accuracy, recall, precision, f_meas, roc_auc)
-
-logistic_cv <- fit_resamples(
-  pipe_logistic,
-  resamples = folds,
-  metrics = cv_metrics,
-  control = control_resamples(save_pred = TRUE))
-
-preds <- collect_predictions(logistic_cv)
-thresholds <- seq(0.05, 0.50, by = 0.05)
-
-# Precision, recall, and F1 at each threshold
-multi_metrics <- metric_set(f_meas, precision, recall, accuracy)
-
-threshold_full <- map(thresholds, \(t) {
-  preds |>
-    mutate(.pred_class = factor(if_else(.pred_yes >= t, "yes", "no"),
-                                levels = c("yes", "no"))) |>
-    group_by(id) |>
-    multi_metrics(truth = y, estimate = .pred_class) |>
-    group_by(.metric) |>
-    summarise(mean = mean(.estimate, na.rm = TRUE)) |>
-    mutate(threshold = t)
-}) |>
-  list_rbind()
-```
+The cross-validation, model fitting and test-set evaluation were run by `scripts/model_evaluation_and_fitting.R`, which saved the tables and figures below in `results/model/`.
 
 @tbl-bank-thresholds compares the mean F1, precision, recall, and accuracy across the five cross-validation folds for each candidate threshold.
 
@@ -487,47 +344,13 @@ threshold_full <- map(thresholds, \(t) {
 #| tbl-cap: "Mean cross-validation scores for the ten candidate classification thresholds, ranked by F1."
 #| echo: false
 
-threshold_full |>
-  pivot_wider(names_from = .metric, values_from = mean) |>
-  arrange(desc(f_meas)) |>
-  select(Threshold = threshold,
-         `F1 (%)` = f_meas,
-         `Precision (%)` = precision,
-         `Recall (%)` = recall,
-         `Accuracy (%)` = accuracy) |>
-  mutate(across(-Threshold, \(x) 100 * x)) |>
+readr::read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE) |>
   knitr::kable(digits = 2, align = "c")
 ```
 
 ## Test-set evaluation
 
 We refitted the logistic regression model on the full training set and evaluated it on the original test set. We classified clients as predicted subscribers when their estimated probability was at least 0.15. We report accuracy for overall classification performance, precision for the share of predicted subscribers who actually subscribed, and recall for the share of actual subscribers the model identified. The F1 score summarizes precision and recall.
-
-```{r}
-# Test data evaluation
-test_data <- read_csv("../data/processed/bank_test.csv")
-# Predict on test data
-logistic_fit <- fit(pipe_logistic, data = training_data)
-
-# Adjust the threshold to 0.15
-logistic_prob <- predict(logistic_fit, test_data, type = "prob")$.pred_yes
-actual_yes <- test_data$y == "yes"
-logistic_yes <- logistic_prob >= 0.15
-
-accuracy = mean(logistic_yes == actual_yes)
-precision = mean(actual_yes[logistic_yes])
-recall = mean(logistic_yes[actual_yes])
-
-# Calculate F1 and other metric scores
-scores <- rbind(
-  "Logistic regression" = c(
-    accuracy = accuracy,
-    precision = precision,
-    recall = recall,
-    f1 = 2 * precision * recall / (precision + recall)
-  )
-)
-```
 
 @tbl-bank-test summarizes the test-set accuracy, precision, recall, and F1 score at the 0.15 classification threshold.
 
@@ -536,32 +359,26 @@ scores <- rbind(
 #| tbl-cap: "Test-set accuracy, precision, recall, and F1 for logistic regression at the 0.15 classification threshold."
 #| echo: false
 
-kable(data.frame(
-  Model = rownames(scores),
-  F1 = sprintf("%.2f%%", 100 * scores[, "f1"]),
-  Precision = sprintf("%.2f%%", 100 * scores[, "precision"]),
-  Recall = sprintf("%.2f%%", 100 * scores[, "recall"]),
-  Accuracy = sprintf("%.2f%%", 100 * scores[, "accuracy"]),
-  check.names = FALSE,
-  row.names = NULL
-))
+readr::read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE) |>
+  knitr::kable(digits = 2, align = "c")
 ```
 
-Test performance was consistent with cross-validation (F1 35.07% vs. 35.56%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them.Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
+Test performance was consistent with cross-validation (F1 35.07% vs. 35.57%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them.Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
 
 ```{r}
-test_preds_class <- tibble(
-  y = factor(test_data$y, levels = c("yes", "no")),
-  .pred_class = factor(if_else(logistic_prob >= 0.15, "yes", "no"),
-                       levels = c("yes", "no"))
-)
+#| label: tbl-bank-confusion
+#| tbl-cap: "Test-set confusion matrix (counts) for logistic regression at the 0.15 classification threshold. Rows show predicted outcomes and columns show actual outcomes."
+#| echo: false
 
-cm_test <- conf_mat(test_preds_class, truth = y, estimate = .pred_class)
-cm_test
-#autoplot(cm_test, type = "heatmap") 
+readr::read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE) |>
+  knitr::kable(
+    col.names = c("Predicted", "Actual: yes", "Actual: no"),
+    format.args = list(big.mark = ","),
+    align = c("l", "r", "r")
+  )
 ```
 
-While there is promise in this model as a tool to build a more targeted call list to match clients with term deposits, it still requires more work. The logistic regression model did show that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. However, even using a threshold of 0.15 to maximize the F1 score, recall was only 44.61%, meaning the model still missed 55.39% of the clients who would have invested in term deposits. While tuning on a slightly finer grid may help to improve our score metrics, it is likely our predictor variables may not be carrying a strong enough signal. Logistic regression assumes that age and account balance have linear relationships with the log-odds of subscription and that predictor effects are additive on the log-odds scale. These assumptions may miss nonlinear patterns or interactions among client characteristics.
+While there is promise in this model as a tool to build a more targeted call list to match clients with term deposits, it still requires more work. The logistic regression model did show that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. However, even at a threshold of 0.15, chosen for its high recall and near-best F1 score, recall was only 44.61%, meaning the model still missed 55.39% of the clients who would have invested in term deposits. While tuning on a slightly finer grid may help to improve our score metrics, it is likely our predictor variables may not be carrying a strong enough signal. Logistic regression assumes that age and account balance have linear relationships with the log-odds of subscription and that predictor effects are additive on the log-odds scale. These assumptions may miss nonlinear patterns or interactions among client characteristics.
 
 Additionally, we evaluated the model on one test split, so its performance may differ in later campaigns. The data source (Moro et al., 2014) is also limited to Portugeuse banking clients from the period of 2008-2013. This specific time and location sample, which includes the 2008 Financial Crisis, may affect applicability to other countries and/or time periods.
 
@@ -571,46 +388,11 @@ A follow-up study could evaluate the model on a later campaign and ask how many 
 
 As shown in @fig-bank-test-metrics, logistic regression achieved 80.67% accuracy and an F1 score of 35.07% on the test set at the 0.15 classification threshold. The model identified 472 of the 1,058 clients who subscribed, yielding a recall of 44.61%. Of the 1,634 clients predicted to subscribe, 472 actually did, yielding a precision of 28.89%.
 
-```{r}
-#| label: fig-bank-test-metrics
-#| fig-cap: "Test-set accuracy, precision, recall, and F1 for logistic regression at the 0.15 classification threshold."
-#| fig-width: 6
-#| fig-height: 3.5
-#| echo: false
-
-metric_plot_data <- data.frame(
-  metric = factor(
-    c("Accuracy", "Precision", "Recall", "F1"),
-    levels = rev(c("Accuracy", "Precision", "Recall", "F1"))
-  ),
-  percent = 100 * unname(scores["Logistic regression", c("accuracy", "precision", "recall", "f1")])
-)
-
-ggplot(metric_plot_data, aes(x = percent, y = metric)) +
-  geom_col(fill = "blue", width = 0.5) +
-  geom_text(
-    aes(label = sprintf("%.2f%%", percent)),
-    hjust = 0,
-    size = 4
-  ) +
-  scale_x_continuous(
-    breaks = seq(0, 100, by = 20),
-    expand = expansion(mult = c(0, 0.02))
-  ) +
-  coord_cartesian(xlim = c(0, 100)) +
-  labs(x = "Test-set score (%)", y = NULL) +
-  theme_minimal(base_size = 12)
-```
+![Test-set accuracy, precision, recall, and F1 for logistic regression at the 0.15 classification threshold.](../results/model/bank_test_metrics.png){#fig-bank-test-metrics}
 
 The confusion matrix in @fig-bank-test-confusion shows how the errors were distributed. The model missed 586 actual subscribers and incorrectly predicted subscription for 1,162 non-subscribers. It correctly classified 6,823 of the 7,985 non-subscribers. Overall, the model correctly identified a substantially larger share of non-subscribers than subscribers.
 
-```{r}
-#| label: fig-bank-test-confusion
-#| fig-cap: "Test-set confusion matrix for logistic regression at the 0.15 classification threshold. Rows show predicted outcomes and columns show actual outcomes."
-#| echo: false
-
-autoplot(cm_test, type = "heatmap")
-```
+![Test-set confusion matrix for logistic regression at the 0.15 classification threshold. Rows show predicted outcomes and columns show actual outcomes.](../results/model/bank_test_confusion.png){#fig-bank-test-confusion}
 
 At the 0.15 threshold, the model flagged 1,634 of the 9,043 test-set clients (18.1%). This group contained 44.6% of all actual subscribers. The observed subscription rate among flagged clients was 28.89%, about 2.5 times the overall test-set rate of 11.70%. Thus, actual subscribers were more concentrated in the group flagged by the model.
 

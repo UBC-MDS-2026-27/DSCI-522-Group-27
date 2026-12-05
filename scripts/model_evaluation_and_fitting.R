@@ -1,13 +1,14 @@
 usage <- "Evaluate model on training data and fit best model from cross-validation on test.
 
 Usage:
-  model_evaluation_and_fitting.R --input=<file> --test=<file> --output-dir=<dir> [--threshold=<t>]
+  model_evaluation_and_fitting.R --input=<file> --test=<file> --output-dir=<dir> [--threshold=<t>] [--seed=<n>]
 
 Options:
   --input=<file>       Path to the training CSV.
   --test=<file>        Path to the test CSV.
   --output-dir=<dir>   Directory for the graph (.png) and table (.csv) outputs.
   --threshold=<t>      Classification threshold used on the test set [default: 0.15].
+  --seed=<n>           Random seed for the cross-validation folds [default: 522].
 "
 
 suppressPackageStartupMessages({
@@ -22,9 +23,13 @@ input_path <- args[["--input"]]
 test_path  <- args[["--test"]]
 output_dir <- args[["--output-dir"]]
 threshold  <- as.numeric(args[["--threshold"]])
+seed       <- as.integer(args[["--seed"]])
 
 if (is.na(threshold) || threshold < 0 || threshold > 1) {
   stop("--threshold must be a number between 0 and 1.")
+}
+if (is.na(seed)) {
+  stop("--seed must be a whole number.")
 }
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
@@ -54,7 +59,8 @@ pipe_logistic <- workflow() |>
   add_recipe(preprocessor) |>
   add_model(logistic_model)
 
-# 5-fold cross validation
+# 5-fold cross validation (seeded so the folds are the same every run)
+set.seed(seed)
 folds <- vfold_cv(training_data, v = 5, strata = y)
 cv_metrics <- metric_set(accuracy, recall, precision, f_meas, roc_auc)
 
@@ -91,7 +97,8 @@ threshold_table <- threshold_full |>
          `Precision (%)` = precision,
          `Recall (%)` = recall,
          `Accuracy (%)` = accuracy) |>
-  mutate(across(-Threshold, \(x) round(100 * x, 2)))
+  mutate(Threshold = round(Threshold, 2),
+         across(-Threshold, \(x) round(100 * x, 2)))
 
 write_csv(threshold_table, file.path(output_dir, "bank_thresholds.csv"))
 
