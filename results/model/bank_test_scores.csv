@@ -1,0 +1,2 @@
+Model,F1 (%),Precision (%),Recall (%),Accuracy (%)
+Logistic regression,35.07,28.89,44.61,80.67
