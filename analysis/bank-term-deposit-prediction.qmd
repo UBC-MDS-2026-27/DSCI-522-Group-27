@@ -143,12 +143,7 @@ tibble(
 
 To understand how each variable relates to subscription before modelling, we explored the demographic and financial health variables in the training set. For each variable, we compared its distribution and the term deposit subscription rate across its values.
 
-```{r}
-#### Load data
-bank_df <- read_csv('../data/processed/bank_train.csv')
-
-head(bank_df)
-```
+Each table and figure in this section was produced by `scripts/eda.R` from the training set and saved in `results/eda/`.
 
 ### Target variable
 
@@ -156,11 +151,8 @@ head(bank_df)
 #| label: tbl-target
 #| tbl-cap: "Class balance of the target (term deposit subscription)."
 
-bank_df |>
-  rename(is_deposit = y) |>
-  count(is_deposit) |>
-  mutate(perc = round(n / sum(n) * 100, 2)) |>
-  kable(
+readr::read_csv("../results/eda/eda-target-distribution.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Subscribed to term deposit", "Count", "Percent (%)"),
     format.args = list(big.mark = ",", nsmall = 2),
     align = c("l", "r", "r")
@@ -171,46 +163,21 @@ As shown in @tbl-target, the target is imbalanced: only about 12% of clients sub
 
 ### Demographic variables
 
-```{r}
-#### Filter the columns age, marital, job, education and the target column y
-bank_demo_df <- bank_df |> select(age, marital, job, education, y) |>
-  rename(is_deposit = y)
-
-head(bank_demo_df)
-```
-
 #### Age
 
 ```{r}
 #| label: tbl-age
 #| tbl-cap: "Summary statistics for client age."
 
-bank_demo_df |>
-  summarise(
-    mean = mean(age, na.rm = TRUE),
-    sd = sd(age, na.rm = TRUE),
-    min = min(age, na.rm = TRUE),
-    q1 = quantile(age, 0.25, na.rm = TRUE),
-    median = median(age, na.rm = TRUE),
-    q3 = quantile(age, 0.75, na.rm = TRUE),
-    max = max(age, na.rm = TRUE)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-age-summary.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Mean", "SD", "Min", "Q1", "Median", "Q3", "Max"),
     digits = 1,
     align = "r"
   )
 ```
 
-```{r}
-ggplot(bank_demo_df, aes(x = age)) +
-  geom_histogram(bins = 30, color = 'lightgrey') +
-  labs(
-    x = "Age (years)",
-    y = "Number of clients",
-    title = "Distribution of client age"
-  )
-```
+![Distribution of client age.](../results/eda/eda-age-distribution.png){#fig-age-distribution}
 
 Age is right-skewed, ranging from 18 to 95 with a median of 39.
 
@@ -218,74 +185,29 @@ Age is right-skewed, ranging from 18 to 95 with a median of 39.
 #| label: tbl-age-by-deposit
 #| tbl-cap: "Summary statistics for client age, by term deposit subscription."
 
-bank_demo_df |>
-  group_by(is_deposit) |>
-  summarise(
-    mean = mean(age, na.rm = TRUE),
-    sd = sd(age, na.rm = TRUE),
-    min = min(age, na.rm = TRUE),
-    q1 = quantile(age, 0.25, na.rm = TRUE),
-    median = median(age, na.rm = TRUE),
-    q3 = quantile(age, 0.75, na.rm = TRUE),
-    max = max(age, na.rm = TRUE)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-age-by-deposit.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Subscribed", "Mean", "SD", "Min", "Q1", "Median", "Q3", "Max"),
     digits = c(0, 1, 1, 0, 0, 0, 0, 0),
     align = c("l", rep("r", 7))
   )
 ```
 
-```{r}
-ggplot(bank_demo_df, aes(x = age, fill = is_deposit)) +
-  geom_density(alpha = 0.5) +
-  labs(
-    x = "Age (years)",
-    y = "Density",
-    fill = "Term deposit subscription",
-    title = "Age by term deposit subscription"
-  )
-```
+![Age by term deposit subscription.](../results/eda/eda-age-density-by-deposit.png){#fig-age-by-deposit}
 
 ```{r}
 #| label: tbl-age-groups
 #| tbl-cap: "Term deposit subscription rate by age group."
 
-bank_demo_df |>
-  mutate(age_group = cut(
-    age,
-    breaks = c(17, 25, 35, 45, 55, 65, Inf),
-    labels = c("18-25", "26-35", "36-45", "46-55", "56-65", "66+")
-  )) |>
-  group_by(age_group) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-age-group-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Age group", "Clients", "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
     align = c("l", "r", "r", "r")
   )
 ```
 
-```{r}
-bank_demo_df |>
-  mutate(age_group = cut(
-    age,
-    breaks = c(17, 25, 35, 45, 55, 65, Inf),
-    labels = c("18-25", "26-35", "36-45", "46-55", "56-65", "66+")
-  )) |>
-  ggplot(aes(x = age_group, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Age group (years)",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by age group"
-  )
-```
+![Term deposit subscription by age group.](../results/eda/eda-age-group-subscription.png){#fig-age-groups}
 
 Subscription is U-shaped by age: about 25% for ages 25 or younger, 9% for ages 36-55, and 43% for ages over 65.
 
@@ -295,16 +217,8 @@ Subscription is U-shaped by age: about 25% for ages 25 or younger, 9% for ages 3
 #| label: tbl-marital
 #| tbl-cap: "Marital status distribution and term deposit subscription rate."
 
-bank_demo_df |>
-  group_by(marital) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-marital-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Marital status", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -312,16 +226,7 @@ bank_demo_df |>
   )
 ```
 
-```{r}
-ggplot(bank_demo_df, aes(x = marital, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Marital status",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by marital status"
-  )
-```
+![Term deposit subscription by marital status.](../results/eda/eda-marital-subscription.png){#fig-marital}
 
 Most clients are married (60%). Single clients subscribed most (15%) and married least (10%).
 
@@ -331,16 +236,8 @@ Most clients are married (60%). Single clients subscribed most (15%) and married
 #| label: tbl-job
 #| tbl-cap: "Job distribution and term deposit subscription rate."
 
-bank_demo_df |>
-  group_by(job) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-job-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Job", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -348,23 +245,7 @@ bank_demo_df |>
   )
 ```
 
-```{r}
-#### Order jobs by subscription rate so the plot is easier to read
-job_order <- bank_demo_df |>
-  group_by(job) |>
-  summarise(rate = mean(is_deposit == "yes")) |>
-  arrange(rate) |>
-  pull(job)
-
-ggplot(bank_demo_df, aes(y = factor(job, levels = job_order), fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Proportion",
-    y = "Job type",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by job type"
-  )
-```
+![Term deposit subscription by job type.](../results/eda/eda-job-subscription.png){#fig-job}
 
 Students (29%) and retirees (23%) subscribed most; blue-collar workers (7%) least.
 
@@ -374,15 +255,8 @@ Students (29%) and retirees (23%) subscribed most; blue-collar workers (7%) leas
 #| label: tbl-education
 #| tbl-cap: "Education distribution and term deposit subscription rate."
 
-bank_demo_df |>
-  group_by(education) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  kable(
+readr::read_csv("../results/eda/eda-education-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Education", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -390,30 +264,11 @@ bank_demo_df |>
   )
 ```
 
-```{r}
-ggplot(bank_demo_df,
-       aes(x = factor(education, levels = c("primary", "secondary", "tertiary", "unknown")),
-           fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Education level",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by education level"
-  )
-```
+![Term deposit subscription by education level.](../results/eda/eda-education-subscription.png){#fig-education}
 
 Subscription rises with education: 9% (primary), 11% (secondary), 15% (tertiary).
 
 ### Financial health variables
-
-```{r}
-#### Filter the columns default, balance, housing, loan and the target columns of y
-bank_fin_df <- bank_df |> select(default, balance, housing, loan, y) |>
-  rename(is_deposit = y)
-
-head(bank_fin_df)
-```
 
 #### Credit default
 
@@ -421,16 +276,8 @@ head(bank_fin_df)
 #| label: tbl-default
 #| tbl-cap: "Credit default status and term deposit subscription rate."
 
-bank_fin_df |>
-  group_by(default) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-credit-default-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Credit in default", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -438,16 +285,7 @@ bank_fin_df |>
   )
 ```
 
-```{r}
-ggplot(bank_fin_df, aes(x = default, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Credit default",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by credit default status"
-  )
-```
+![Term deposit subscription by credit default status.](../results/eda/eda-credit-default-subscription.png){#fig-default}
 
 Under 2% of clients are in default; they subscribed at 6% vs 12% for others.
 
@@ -457,16 +295,8 @@ Under 2% of clients are in default; they subscribed at 6% vs 12% for others.
 #| label: tbl-housing
 #| tbl-cap: "Housing loan status and term deposit subscription rate."
 
-bank_fin_df |>
-  group_by(housing) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-housing-loan-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Has housing loan", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -474,16 +304,7 @@ bank_fin_df |>
   )
 ```
 
-```{r}
-ggplot(bank_fin_df, aes(x = housing, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Housing loan",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by housing loan status"
-  )
-```
+![Term deposit subscription by housing loan status.](../results/eda/eda-housing-loan-subscription.png){#fig-housing}
 
 Clients without a housing loan subscribed at 17%, over twice the rate of those with one (8%).
 
@@ -493,16 +314,8 @@ Clients without a housing loan subscribed at 17%, over twice the rate of those w
 #| label: tbl-loan
 #| tbl-cap: "Personal loan status and term deposit subscription rate."
 
-bank_fin_df |>
-  group_by(loan) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-personal-loan-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Has personal loan", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -510,16 +323,7 @@ bank_fin_df |>
   )
 ```
 
-```{r}
-ggplot(bank_fin_df, aes(x = loan, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Personal loan",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by personal loan status"
-  )
-```
+![Term deposit subscription by personal loan status.](../results/eda/eda-personal-loan-subscription.png){#fig-loan}
 
 Clients with a personal loan subscribed at 7% vs 13% for those without.
 
@@ -529,17 +333,8 @@ Clients with a personal loan subscribed at 7% vs 13% for those without.
 #| label: tbl-any-loan
 #| tbl-cap: "Any loan (housing or personal) and term deposit subscription rate."
 
-bank_fin_df |>
-  mutate(any_loan = if_else(housing == "yes" | loan == "yes", "Yes", "No")) |>
-  group_by(any_loan) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
-  arrange(desc(n)) |>
-  kable(
+readr::read_csv("../results/eda/eda-any-loan-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Has any loan", "Clients", "Percent of clients (%)",
                   "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
@@ -551,20 +346,8 @@ bank_fin_df |>
 #| label: tbl-loan-status
 #| tbl-cap: "Term deposit subscription rate by combination of housing and personal loans."
 
-bank_fin_df |>
-  mutate(loan_status = case_when(
-    housing == "yes" & loan == "yes" ~ "Both loans",
-    housing == "yes" ~ "Housing loan only",
-    loan == "yes" ~ "Personal loan only",
-    TRUE ~ "No loans"
-  )) |>
-  group_by(loan_status) |>
-  summarise(
-    n = n(),
-    subscription_rate = round(mean(is_deposit == "yes") * 100, 2)
-  ) |>
-  arrange(desc(subscription_rate)) |>
-  kable(
+readr::read_csv("../results/eda/eda-loan-status-subscription.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Loan status", "Clients", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
     align = c("l", "r", "r")
@@ -579,18 +362,8 @@ Clients with no loans subscribed at 18% vs 8% for those with at least one.
 #| label: tbl-balance
 #| tbl-cap: "Summary statistics for client account balance."
 
-bank_fin_df |>
-  summarise(
-    mean = mean(balance, na.rm = TRUE),
-    sd = sd(balance, na.rm = TRUE),
-    min = min(balance, na.rm = TRUE),
-    q1 = quantile(balance, 0.25, na.rm = TRUE),
-    median = median(balance, na.rm = TRUE),
-    q3 = quantile(balance, 0.75, na.rm = TRUE),
-    max = max(balance, na.rm = TRUE),
-    perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-balance-summary.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Mean", "SD", "Min", "Q1", "Median", "Q3", "Max", "Negative (%)"),
     digits = c(1, 1, 0, 0, 0, 0, 0, 2),
     format.args = list(big.mark = ","),
@@ -598,16 +371,7 @@ bank_fin_df |>
   )
 ```
 
-```{r}
-ggplot(bank_fin_df, aes(x = balance)) +
-  geom_histogram(bins = 30, color = 'lightgrey') +
-  labs(
-    x = "Average yearly account balance (euros)",
-    y = "Number of clients",
-    title = "Distribution of account balance (zoomed in)"
-  ) +
-  coord_cartesian(xlim = c(-2000, 15000))
-```
+![Distribution of account balance (zoomed in).](../results/eda/eda-balance-distribution.png){#fig-balance-distribution}
 
 Balance is strongly right-skewed (median 450, mean 1,370 euros), and 8% of clients are negative.
 
@@ -615,19 +379,8 @@ Balance is strongly right-skewed (median 450, mean 1,370 euros), and 8% of clien
 #| label: tbl-balance-by-deposit
 #| tbl-cap: "Summary statistics for client account balance, by term deposit subscription."
 
-bank_fin_df |>
-  group_by(is_deposit) |>
-  summarise(
-    mean = mean(balance, na.rm = TRUE),
-    sd = sd(balance, na.rm = TRUE),
-    min = min(balance, na.rm = TRUE),
-    q1 = quantile(balance, 0.25, na.rm = TRUE),
-    median = median(balance, na.rm = TRUE),
-    q3 = quantile(balance, 0.75, na.rm = TRUE),
-    max = max(balance, na.rm = TRUE),
-    perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-balance-by-deposit.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Subscribed", "Mean", "SD", "Min", "Q1", "Median", "Q3", "Max", "Negative (%)"),
     digits = c(0, 1, 1, 0, 0, 0, 0, 0, 2),
     format.args = list(big.mark = ","),
@@ -635,29 +388,9 @@ bank_fin_df |>
   )
 ```
 
-```{r}
-ggplot(bank_fin_df, aes(x = balance, fill = is_deposit)) +
-  geom_density(alpha = 0.5) +
-  labs(
-    x = "Average yearly account balance (euros)",
-    y = "Density",
-    fill = "Term deposit subscription",
-    title = "Account balance by term deposit subscription"
-  ) +
-  coord_cartesian(xlim = c(-1000, 10000))
-```
+![Account balance by term deposit subscription.](../results/eda/eda-balance-density-by-deposit.png){#fig-balance-by-deposit}
 
-```{r}
-ggplot(bank_fin_df, aes(x = is_deposit, y = balance, fill = is_deposit)) +
-  geom_boxplot(outlier.alpha = 0.1) +
-  labs(
-    x = "Term deposit subscription",
-    y = "Average yearly account balance (euros)",
-    fill = "Term deposit subscription",
-    title = "Account balance by term deposit subscription (zoomed in)"
-  ) +
-  coord_cartesian(ylim = c(-1000, 5000))
-```
+![Account balance by term deposit subscription (zoomed in).](../results/eda/eda-balance-boxplot-by-deposit.png){#fig-balance-boxplot}
 
 Subscribers have a higher median balance (710 vs 420 euros), but the distributions overlap heavily.
 
@@ -665,13 +398,8 @@ Subscribers have a higher median balance (710 vs 420 euros), but the distributio
 #| label: tbl-balance-by-default
 #| tbl-cap: "Median and mean account balance by credit default status."
 
-bank_fin_df |>
-  group_by(default) |>
-  summarise(
-    median_balance = median(balance, na.rm = TRUE),
-    mean_balance = mean(balance, na.rm = TRUE)
-  ) |>
-  kable(
+readr::read_csv("../results/eda/eda-balance-by-default.csv", show_col_types = FALSE) |>
+  knitr::kable(
     col.names = c("Credit in default", "Median balance", "Mean balance"),
     digits = c(0, 0, 1),
     format.args = list(big.mark = ","),
