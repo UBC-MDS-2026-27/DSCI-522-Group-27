@@ -47,8 +47,6 @@ We used logistic regression to predict whether a client would subscribe to a ter
 
 Before any exploration or modelling, the data was split into a training set (80%, 36,168 clients) and a test set (20%, 9,043 clients), so that the test set did not influence any of our decisions. The analysis was carried out in R (R Core Team, 2026) using the tidyverse (Wickham et al., 2019) for data wrangling and visualization and tidymodels (Kuhn & Wickham, 2020) for modelling. All variables were standardized just prior to model fitting.
 
-<!-- TODO (issue D): show the train/test split table here once scripts/cleaning_validation_split.R saves it as a CSV in results/. -->
-
 # Results and Discussion
 
 ## Exploratory Data Analysis
