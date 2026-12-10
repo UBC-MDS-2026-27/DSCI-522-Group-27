@@ -69,3 +69,13 @@ testthat::test_that("rejects a grouping column that does not exist", {
     fixed = TRUE
   )
 })
+
+testthat::test_that("rejects data without an is_deposit column", {
+  data <- data.frame(marital = c("single", "married"))
+  
+  testthat::expect_error(
+    summarize_category(data, "marital"),
+    "data must contain an is_deposit column.",
+    fixed = TRUE
+  )
+})
