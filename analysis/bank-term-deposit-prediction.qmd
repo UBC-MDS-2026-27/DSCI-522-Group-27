@@ -4,11 +4,12 @@ author: "Anh Nguyen, Takura Nyamayaro, Yingzhu Pan, Jonah Sider-Echenberg"
 format:
   html:
     embed-resources: true
+    toc: true
 date: "2026-11-19"
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 ```
 
 # Summary
