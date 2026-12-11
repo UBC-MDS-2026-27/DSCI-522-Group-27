@@ -2,6 +2,8 @@ library(dplyr)
 library(ggplot2)
 library(docopt)
 
+source("R/summarize_category.R")
+
 usage <- "Generate exploratory summaries for the bank marketing training set.
 
 Usage:
@@ -128,14 +130,7 @@ ggsave(
 )
 
 # Marital status distribution and term deposit subscription rate.
-bank_demo_df |>
-  group_by(marital) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
+summarize_category(bank_demo_df, "marital") |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-marital-subscription.csv"))
 
@@ -157,14 +152,7 @@ ggsave(
 )
 
 # Job distribution and term deposit subscription rate.
-bank_demo_df |>
-  group_by(job) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
+summarize_category(bank_demo_df, "job") |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-job-subscription.csv"))
 
@@ -193,14 +181,7 @@ ggsave(
 )
 
 # Education distribution and term deposit subscription rate.
-bank_demo_df |>
-  group_by(education) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
-  mutate(perc = round(n / sum(n) * 100, 2), .after = n) |>
+summarize_category(bank_demo_df, "education") |>
   readr::write_csv(file.path(output_dir, "eda-education-subscription.csv"))
 
 education_subscription_plot <- ggplot(bank_demo_df,
