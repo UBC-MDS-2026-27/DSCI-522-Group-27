@@ -6,6 +6,7 @@ format:
     embed-resources: true
     toc: true
 date: "2026-11-19"
+bibliography: references.bib
 ---
 
 ```{r setup, include=FALSE}
@@ -28,7 +29,7 @@ In this project we ask: **can a client's demographic characteristics, financial 
 
 ## Data
 
-We used the Bank Marketing dataset created by @moro2014data and made available through the UCI Machine Learning Repository under a Creative Commons Attribution 4.0 (CC BY 4.0) license. The data comes from phone-based direct marketing campaigns run by a Portuguese bank between May 2008 and November 2010 (Moro et al., 2011). We used the full version of the data, which contains 45,211 rows. Each row represents one client contacted during a campaign and includes 16 explanatory variables and a binary target recording whether the client subscribed to a term deposit ("yes" or "no"). The dataset has no blank missing values. Unknown values are instead recorded as an "unknown" category, which we kept as its own level [@moro2014data].
+We used the Bank Marketing dataset created by @moro2014data and made available through the UCI Machine Learning Repository under a Creative Commons Attribution 4.0 (CC BY 4.0) license. The data comes from phone-based direct marketing campaigns run by a Portuguese bank between May 2008 and November 2010 [@moro2011]. We used the full version of the data, which contains 45,211 rows. Each row represents one client contacted during a campaign and includes 16 explanatory variables and a binary target recording whether the client subscribed to a term deposit ("yes" or "no"). The dataset has no blank missing values. Unknown values are instead recorded as an "unknown" category, which we kept as its own level [@moro2014data].
 
 We divided the explanatory variables used in this analysis into three groups, shown in @tbl-variables. We did not use the remaining seven variables. Most of them describe the contact made during the current campaign, such as the call duration, which is only known after the call has taken place.
 
