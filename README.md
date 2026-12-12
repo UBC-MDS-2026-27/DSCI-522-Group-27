@@ -57,46 +57,29 @@ In a terminal, run:
 docker compose pull
 ```
 
-### 3. Run the analysis scripts
+### 3. Run the analysis
 
-The analysis is split into four scripts in the `scripts/` folder. Run them in the order below, because each script reads the files written by the one before it. Every command runs inside the project's Docker container, so you do not need R installed on your computer.
-
-First, download the Bank Marketing data from the UCI Machine Learning Repository and extract it into `data/raw/`.
+From the repository root, run the full analysis in Docker. This downloads and prepares the data, runs the exploratory analysis and model evaluation, and renders the report. Open `docs/index.html` in your browser to view it.
 
 ```bash
-docker compose run --rm analysis-env Rscript scripts/download_data.R --url=https://archive.ics.uci.edu/static/public/222/bank+marketing.zip --output-dir=data/raw
+docker compose run --rm analysis-env make all
 ```
 
-Next, clean and validate the full dataset, then split it into training and test sets. This script also runs data validation checks on the data. It writes bank_train.csv and bank_test.csv to data/processed/.
+To remove generated analysis files and start fresh, run:
 
 ```bash
-docker compose run --rm analysis-env Rscript scripts/cleaning_validation_split.R --input=data/raw/bank-full.csv --output-dir=data/processed
+docker compose run --rm analysis-env make clean
 ```
 
-Then create the exploratory data analysis tables and figures from the training set. The outputs are saved in `results/eda/`.
+### 4. Run the tests
+
+Run the test suite inside the same Docker environment:
 
 ```bash
-docker compose run --rm analysis-env Rscript scripts/eda.R --input=data/processed/bank_train.csv --output-dir=results/eda
+docker compose run --rm analysis-env Rscript -e 'testthat::test_dir("tests")'
 ```
-
-Finally, tune the classification threshold with cross-validation on the training set and evaluate the final model on the test set. The tables and figures are saved in `results/model/`. The script uses a threshold of 0.15 and a random seed of 522 by default, and you can change them with the optional `--threshold` and `--seed` arguments.
-
-```bash
-docker compose run --rm analysis-env Rscript scripts/model_evaluation_and_fitting.R --input=data/processed/bank_train.csv --test=data/processed/bank_test.csv --output-dir=results/model
-```
-
-### 4. Render the report
-
-After all four scripts have finished, render the report, which reads the saved tables and figures from `results/`.
-
-```bash
-docker compose run --rm analysis-env quarto render analysis/bank-term-deposit-prediction.qmd
-```
-
-Open `analysis/bank-term-deposit-prediction.html` in a web browser to view the report. The `--rm` option removes the container when each command finishes, and all output files stay in your local copy of the repository.
 
 To make changes to the project, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 
 ## Dependencies
 
