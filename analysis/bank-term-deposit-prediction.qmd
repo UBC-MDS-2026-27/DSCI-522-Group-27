@@ -21,6 +21,8 @@ library(readr)
 target <- read_csv("../results/eda/eda-target-distribution.csv", show_col_types = FALSE)
 test_scores <- read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
 confusion <- read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE)
+thresholds <- read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE)
+fmt <- function(x) format(x, big.mark = ",")
 
 threshold <- 0.15
 pct_subscribed <- round(target$perc[target$is_deposit == "yes"])
@@ -30,6 +32,34 @@ n_total <- n_train + n_test
 test_f1 <- test_scores$`F1 (%)` / 100
 n_subscribers_test <- sum(confusion$Actual_yes)
 n_found <- confusion$Actual_yes[confusion$Predicted == "yes"]
+
+# cross-validation: the chosen threshold, and the best-F1 threshold (row 1, since ranked by F1)
+cv_chosen <- thresholds[thresholds$Threshold == threshold, ]
+cv_best <- thresholds[1, ]
+best_threshold <- sprintf("%.2f", cv_best$Threshold)
+cv_f1_chosen <- cv_chosen$`F1 (%)`
+cv_f1_best <- cv_best$`F1 (%)`
+cv_recall_chosen <- cv_chosen$`Recall (%)`
+cv_recall_best <- cv_best$`Recall (%)`
+
+# test metrics (already percentages)
+test_accuracy <- test_scores$`Accuracy (%)`
+test_precision <- test_scores$`Precision (%)`
+test_recall <- test_scores$`Recall (%)`
+test_f1_pct <- test_scores$`F1 (%)`
+pct_missed <- round(100 - test_recall, 2)
+
+# confusion-matrix counts
+n_false_pos <- confusion$Actual_no[confusion$Predicted == "yes"]
+n_missed <- confusion$Actual_yes[confusion$Predicted == "no"]
+n_true_neg <- confusion$Actual_no[confusion$Predicted == "no"]
+n_nonsubscribers <- sum(confusion$Actual_no)
+n_flagged <- n_found + n_false_pos
+
+# derived rates
+pct_flagged <- round(n_flagged / n_test * 100, 1)
+test_rate <- sprintf("%.2f", n_subscribers_test / n_test * 100)
+lift <- round(test_precision / (n_subscribers_test / n_test * 100), 1)
 ```
 
 # Summary
