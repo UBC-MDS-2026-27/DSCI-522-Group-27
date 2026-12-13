@@ -21,6 +21,8 @@ library(readr)
 target <- read_csv("../results/eda/eda-target-distribution.csv", show_col_types = FALSE)
 test_scores <- read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
 confusion <- read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE)
+thresholds <- read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE)
+fmt <- function(x) format(x, big.mark = ",")
 
 threshold <- 0.15
 pct_subscribed <- round(target$perc[target$is_deposit == "yes"])
@@ -30,6 +32,34 @@ n_total <- n_train + n_test
 test_f1 <- test_scores$`F1 (%)` / 100
 n_subscribers_test <- sum(confusion$Actual_yes)
 n_found <- confusion$Actual_yes[confusion$Predicted == "yes"]
+
+# cross-validation: the chosen threshold, and the best-F1 threshold (row 1, since ranked by F1)
+cv_chosen <- thresholds[thresholds$Threshold == threshold, ]
+cv_best <- thresholds[1, ]
+best_threshold <- sprintf("%.2f", cv_best$Threshold)
+cv_f1_chosen <- cv_chosen$`F1 (%)`
+cv_f1_best <- cv_best$`F1 (%)`
+cv_recall_chosen <- cv_chosen$`Recall (%)`
+cv_recall_best <- cv_best$`Recall (%)`
+
+# test metrics (already percentages)
+test_accuracy <- test_scores$`Accuracy (%)`
+test_precision <- test_scores$`Precision (%)`
+test_recall <- test_scores$`Recall (%)`
+test_f1_pct <- test_scores$`F1 (%)`
+pct_missed <- round(100 - test_recall, 2)
+
+# confusion-matrix counts
+n_false_pos <- confusion$Actual_no[confusion$Predicted == "yes"]
+n_missed <- confusion$Actual_yes[confusion$Predicted == "no"]
+n_true_neg <- confusion$Actual_no[confusion$Predicted == "no"]
+n_nonsubscribers <- sum(confusion$Actual_no)
+n_flagged <- n_found + n_false_pos
+
+# derived rates
+pct_flagged <- round(n_flagged / n_test * 100, 1)
+test_rate <- sprintf("%.2f", n_subscribers_test / n_test * 100)
+lift <- round(test_precision / (n_subscribers_test / n_test * 100), 1)
 ```
 
 # Summary
@@ -132,9 +162,9 @@ readr::read_csv("../results/eda/eda-age-by-deposit.csv", show_col_types = FALSE)
 
 readr::read_csv("../results/eda/eda-age-group-subscription.csv", show_col_types = FALSE) |>
   knitr::kable(
-    col.names = c("Age group", "Clients", "Subscribed", "Subscription rate (%)"),
+    col.names = c("Age group", "Clients", "Percent of clients (%)", "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
-    align = c("l", "r", "r", "r")
+    align = c("l", rep("r", 4))
   )
 ```
 
@@ -352,7 +382,7 @@ We converted categorical predictors to indicator variables and standardized age 
 
 ## Training-set evaluation
 
-We chose to use a classification model using a Logistic Regression with all nine predictors. To predict whether a client would accept the term deposit, We compared ten classification thresholds using stratified five-fold cross-validation and checked across a range of possible thresholds below 0.5 due to the heavily imbalanced classes in our dataset. Thresholds of 0.15 and 0.20 had almost the same mean F1 score (35.57% and 35.69%), and we chose 0.15 because it identified far more actual subscribers (mean recall of 45.33% compared with 30.51%), which matters more for the bank's goal of reaching likely subscribers. Because the threshold was selected using only training-data folds, the test set gives an unbiased estimate of performance.
+We chose to use a classification model using a Logistic Regression with all nine predictors. To predict whether a client would accept the term deposit, We compared ten classification thresholds using stratified five-fold cross-validation and checked across a range of possible thresholds below 0.5 due to the heavily imbalanced classes in our dataset. Thresholds of `r threshold` and `r best_threshold` had almost the same mean F1 score (`r cv_f1_chosen`% and `r cv_f1_best`%), and we chose `r threshold` because it identified far more actual subscribers (mean recall of `r cv_recall_chosen`% compared with `r cv_recall_best`%), which matters more for the bank's goal of reaching likely subscribers. Because the threshold was selected using only training-data folds, the test set gives an unbiased estimate of performance.
 
 The cross-validation, model fitting and test-set evaluation were run by `scripts/model_evaluation_and_fitting.R`, which saved the tables and figures below in `results/model/`.
 
@@ -369,9 +399,9 @@ readr::read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE) 
 
 ## Test-set evaluation
 
-We refitted the logistic regression model on the full training set and evaluated it on the original test set. We classified clients as predicted subscribers when their estimated probability was at least 0.15. We report accuracy for overall classification performance, precision for the share of predicted subscribers who actually subscribed, and recall for the share of actual subscribers the model identified. The F1 score summarizes precision and recall.
+We refitted the logistic regression model on the full training set and evaluated it on the original test set. We classified clients as predicted subscribers when their estimated probability was at least `r threshold`. We report accuracy for overall classification performance, precision for the share of predicted subscribers who actually subscribed, and recall for the share of actual subscribers the model identified. The F1 score summarizes precision and recall.
 
-@tbl-bank-test summarizes the test-set accuracy, precision, recall, and F1 score at the 0.15 classification threshold.
+@tbl-bank-test summarizes the test-set accuracy, precision, recall, and F1 score at the `r threshold` classification threshold.
 
 ```{r}
 #| label: tbl-bank-test
@@ -382,7 +412,7 @@ readr::read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
   knitr::kable(digits = 2, align = "c")
 ```
 
-Test performance was consistent with cross-validation (F1 35.07% vs. 35.57%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them.Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
+Test performance was consistent with cross-validation (F1 `r test_f1_pct`% vs. `r cv_f1_chosen`%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them. Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
 
 ```{r}
 #| label: tbl-bank-confusion
@@ -397,7 +427,7 @@ readr::read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_type
   )
 ```
 
-While there is promise in this model as a tool to build a more targeted call list to match clients with term deposits, it still requires more work. The logistic regression model did show that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. However, even at a threshold of 0.15, chosen for its high recall and near-best F1 score, recall was only 44.61%, meaning the model still missed 55.39% of the clients who would have invested in term deposits. While tuning on a slightly finer grid may help to improve our score metrics, it is likely our predictor variables may not be carrying a strong enough signal. Logistic regression assumes that age and account balance have linear relationships with the log-odds of subscription and that predictor effects are additive on the log-odds scale. These assumptions may miss nonlinear patterns or interactions among client characteristics.
+While there is promise in this model as a tool to build a more targeted call list to match clients with term deposits, it still requires more work. The logistic regression model did show that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. However, even at a threshold of `r threshold`, chosen for its high recall and near-best F1 score, recall was only `r test_recall`%, meaning the model still missed `r pct_missed`% of the clients who would have invested in term deposits. While tuning on a slightly finer grid may help to improve our score metrics, it is likely our predictor variables may not be carrying a strong enough signal. Logistic regression assumes that age and account balance have linear relationships with the log-odds of subscription and that predictor effects are additive on the log-odds scale. These assumptions may miss nonlinear patterns or interactions among client characteristics.
 
 Additionally, we evaluated the model on one test split, so its performance may differ in later campaigns. The data source [@moro2014data] is also limited to Portuguese banking clients from the period of 2008-2013. This specific time and location sample, which includes the 2008 Financial Crisis, may affect applicability to other countries and/or time periods.
 
@@ -405,19 +435,19 @@ A follow-up study could evaluate the model on a later campaign and ask how many 
 
 # Results
 
-As shown in @fig-bank-test-metrics, logistic regression achieved 80.67% accuracy and an F1 score of 35.07% on the test set at the 0.15 classification threshold. The model identified 472 of the 1,058 clients who subscribed, yielding a recall of 44.61%. Of the 1,634 clients predicted to subscribe, 472 actually did, yielding a precision of 28.89%.
+As shown in @fig-bank-test-metrics, logistic regression achieved `r test_accuracy`% accuracy and an F1 score of `r test_f1_pct`% on the test set at the `r threshold` classification threshold. The model identified `r n_found` of the `r fmt(n_subscribers_test)` clients who subscribed, yielding a recall of `r test_recall`%. Of the `r fmt(n_flagged)` clients predicted to subscribe, `r n_found` actually did, yielding a precision of `r test_precision`%.
 
 ![Test-set accuracy, precision, recall, and F1 for logistic regression at the 0.15 classification threshold.](../results/model/bank_test_metrics.png){#fig-bank-test-metrics}
 
-The confusion matrix in @fig-bank-test-confusion shows how the errors were distributed. The model missed 586 actual subscribers and incorrectly predicted subscription for 1,162 non-subscribers. It correctly classified 6,823 of the 7,985 non-subscribers. Overall, the model correctly identified a substantially larger share of non-subscribers than subscribers.
+The confusion matrix in @fig-bank-test-confusion shows how the errors were distributed. The model missed `r n_missed` actual subscribers and incorrectly predicted subscription for `r fmt(n_false_pos)` non-subscribers. It correctly classified `r fmt(n_true_neg)` of the `r fmt(n_nonsubscribers)` non-subscribers. Overall, the model correctly identified a substantially larger share of non-subscribers than subscribers.
 
 ![Test-set confusion matrix for logistic regression at the 0.15 classification threshold. Rows show predicted outcomes and columns show actual outcomes.](../results/model/bank_test_confusion.png){#fig-bank-test-confusion}
 
-At the 0.15 threshold, the model flagged 1,634 of the 9,043 test-set clients (18.1%). This group contained 44.6% of all actual subscribers. The observed subscription rate among flagged clients was 28.89%, about 2.5 times the overall test-set rate of 11.70%. Thus, actual subscribers were more concentrated in the group flagged by the model.
+At the `r threshold` threshold, the model flagged `r fmt(n_flagged)` of the `r fmt(n_test)` test-set clients (`r pct_flagged`%). This group contained `r round(test_recall, 1)`% of all actual subscribers. The observed subscription rate among flagged clients was `r test_precision`%, about `r lift` times the overall test-set rate of `r test_rate`%. Thus, actual subscribers were more concentrated in the group flagged by the model.
 
-Our results suggest that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. At the classification threshold of 0.15, logistic regression achieved an F1 score of 35.07%, with 28.89% precision, 44.61% recall, and 80.67% accuracy on the test set. The model identified 472 of the 1,058 actual subscribers and missed 586. We expected accuracy to give an incomplete picture because most clients did not subscribe. Recall shows how many subscribers the model found, while precision shows how many clients on its proposed call list ultimately subscribed.
+Our results suggest that information available before a marketing call can help identify clients who are likely to subscribe to a term deposit. At the classification threshold of `r threshold`, logistic regression achieved an F1 score of `r test_f1_pct`%, with `r test_precision`% precision, `r test_recall`% recall, and `r test_accuracy`% accuracy on the test set. The model identified `r n_found` of the `r fmt(n_subscribers_test)` actual subscribers and missed `r n_missed`. We expected accuracy to give an incomplete picture because most clients did not subscribe. Recall shows how many subscribers the model found, while precision shows how many clients on its proposed call list ultimately subscribed.
 
-The model flagged 1,634 clients for outreach, which 1,162 of them did not subscribe. In practical terms, about 29 out of every 100 clients on the proposed list subscribed. This illustrates the decision the bank faces. A longer call list may reach more potential subscribers, but it also takes more time and increases the number of calls to clients who do not subscribe. The value of the model therefore depends on the bank's call budget and the value of reaching additional subscribers.
+The model flagged `r fmt(n_flagged)` clients for outreach, which `r fmt(n_false_pos)` of them did not subscribe. In practical terms, about `r round(test_precision)` out of every 100 clients on the proposed list subscribed. This illustrates the decision the bank faces. A longer call list may reach more potential subscribers, but it also takes more time and increases the number of calls to clients who do not subscribe. The value of the model therefore depends on the bank's call budget and the value of reaching additional subscribers.
 
 @prasad2025 compared several classifiers for the same prediction task. Their blending model had the highest reported accuracy in their comparison (90.5%), with 74.59% precision and 23.62% recall. Our logistic regression had higher observed recall and lower observed precision. These figures provide context for the different priorities a bank might have when building a call list. The studies used different data and predictors, so a direct model comparison would require evaluating both approaches on the same test set with the same pre-call information.
 
