@@ -4,6 +4,7 @@ library(docopt)
 
 source("R/summarize_category.R")
 source("R/summarize_numeric.R")
+source("R/plot_subscription_by_category.R")
 
 usage <- "Generate exploratory summaries for the bank marketing training set.
 
@@ -74,34 +75,21 @@ ggsave(
 )
 
 # Term deposit subscription rate by age group.
-bank_demo_df |>
+bank_demo_df <- bank_demo_df |>
   mutate(age_group = cut(
     age,
     breaks = c(17, 25, 35, 45, 55, 65, Inf),
     labels = c("18-25", "26-35", "36-45", "46-55", "56-65", "66+")
-  )) |>
-  group_by(age_group) |>
-  summarise(
-    n = n(),
-    n_yes = sum(is_deposit == "yes"),
-    perc_yes = round(n_yes / n * 100, 2)
-  ) |>
+  ))
+
+summarize_category(bank_demo_df, "age_group") |>
   readr::write_csv(file.path(output_dir, "eda-age-group-subscription.csv"))
 
-age_group_subscription_plot <- bank_demo_df |>
-  mutate(age_group = cut(
-    age,
-    breaks = c(17, 25, 35, 45, 55, 65, Inf),
-    labels = c("18-25", "26-35", "36-45", "46-55", "56-65", "66+")
-  )) |>
-  ggplot(aes(x = age_group, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Age group (years)",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by age group"
-  )
+age_group_subscription_plot <- plot_subscription_by_category(
+  bank_demo_df, "age_group",
+  x_label = "Age group (years)",
+  title = "Term deposit subscription by age group"
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-age-group-subscription.png"),
@@ -116,14 +104,9 @@ summarize_category(bank_demo_df, "marital") |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-marital-subscription.csv"))
 
-marital_subscription_plot <- ggplot(bank_demo_df, aes(x = marital, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Marital status",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by marital status"
-  )
+marital_subscription_plot <- plot_subscription_by_category(
+  bank_demo_df, "marital", x_label = "Marital status"
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-marital-subscription.png"),
@@ -139,20 +122,10 @@ summarize_category(bank_demo_df, "job") |>
   readr::write_csv(file.path(output_dir, "eda-job-subscription.csv"))
 
 #### Order jobs by subscription rate so the plot is easier to read
-job_order <- bank_demo_df |>
-  group_by(job) |>
-  summarise(rate = mean(is_deposit == "yes")) |>
-  arrange(rate) |>
-  pull(job)
-
-job_subscription_plot <- ggplot(bank_demo_df, aes(y = factor(job, levels = job_order), fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Proportion",
-    y = "Job type",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by job type"
-  )
+job_subscription_plot <- plot_subscription_by_category(
+  bank_demo_df, "job", x_label = "Job type",
+  order = "rate", horizontal = TRUE
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-job-subscription.png"),
@@ -166,16 +139,10 @@ ggsave(
 summarize_category(bank_demo_df, "education") |>
   readr::write_csv(file.path(output_dir, "eda-education-subscription.csv"))
 
-education_subscription_plot <- ggplot(bank_demo_df,
-                                      aes(x = factor(education, levels = c("primary", "secondary", "tertiary", "unknown")),
-                                          fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Education level",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by education level"
-  )
+education_subscription_plot <- plot_subscription_by_category(
+  bank_demo_df, "education", x_label = "Education level",
+  order = c("primary", "secondary", "tertiary", "unknown")
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-education-subscription.png"),
@@ -201,14 +168,11 @@ bank_fin_df |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-credit-default-subscription.csv"))
 
-credit_default_subscription_plot <- ggplot(bank_fin_df, aes(x = default, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Credit default",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by credit default status"
-  )
+credit_default_subscription_plot <- plot_subscription_by_category(
+  bank_fin_df, "default",
+  x_label = "Credit default",
+  title = "Term deposit subscription by credit default status"
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-credit-default-subscription.png"),
@@ -230,14 +194,11 @@ bank_fin_df |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-housing-loan-subscription.csv"))
 
-housing_loan_subscription_plot <- ggplot(bank_fin_df, aes(x = housing, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Housing loan",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by housing loan status"
-  )
+housing_loan_subscription_plot <- plot_subscription_by_category(
+  bank_fin_df, "housing",
+  x_label = "Housing loan",
+  title = "Term deposit subscription by housing loan status"
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-housing-loan-subscription.png"),
@@ -259,14 +220,11 @@ bank_fin_df |>
   arrange(desc(n)) |>
   readr::write_csv(file.path(output_dir, "eda-personal-loan-subscription.csv"))
 
-personal_loan_subscription_plot <- ggplot(bank_fin_df, aes(x = loan, fill = is_deposit)) +
-  geom_bar(position = "fill") +
-  labs(
-    x = "Personal loan",
-    y = "Proportion",
-    fill = "Term deposit subscription",
-    title = "Term deposit subscription by personal loan status"
-  )
+personal_loan_subscription_plot <- plot_subscription_by_category(
+  bank_fin_df, "loan",
+  x_label = "Personal loan",
+  title = "Term deposit subscription by personal loan status"
+)
 
 ggsave(
   filename = file.path(output_dir, "eda-personal-loan-subscription.png"),
