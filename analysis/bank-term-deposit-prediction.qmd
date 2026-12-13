@@ -162,9 +162,9 @@ readr::read_csv("../results/eda/eda-age-by-deposit.csv", show_col_types = FALSE)
 
 readr::read_csv("../results/eda/eda-age-group-subscription.csv", show_col_types = FALSE) |>
   knitr::kable(
-    col.names = c("Age group", "Clients", "Subscribed", "Subscription rate (%)"),
+    col.names = c("Age group", "Clients", "Percent of clients (%)", "Subscribed", "Subscription rate (%)"),
     format.args = list(big.mark = ","),
-    align = c("l", "r", "r", "r")
+    align = c("l", rep("r", 4))
   )
 ```
 
