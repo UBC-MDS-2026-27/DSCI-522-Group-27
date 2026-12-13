@@ -88,7 +88,7 @@ We divided the explanatory variables used in this analysis into three groups, sh
 | Financial health | Credit default, average yearly account balance (euros), housing loan, personal loan |
 | Previous decision | Outcome of the previous marketing campaign (success, failure, other or unknown) |
 
-: Explanatory variables used in this analysis, grouped by type.
+: Explanatory variables used in this analysis, grouped by type. {#tbl-variables}
 
 The data was downloaded by `scripts/download_data.R`. It was then cleaned, checked with data validation tests and split into training and test sets by `scripts/cleaning_validation_split.R`.
 
@@ -412,7 +412,7 @@ readr::read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
   knitr::kable(digits = 2, align = "c")
 ```
 
-Test performance was consistent with cross-validation (F1 `r test_f1_pct`% vs. `r cv_f1_chosen`%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them. Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
+Test performance was consistent with cross-validation (F1 `r test_f1_pct`% vs. `r cv_f1_chosen`%), suggesting the model did not overfit (@tbl-bank-thresholds and @tbl-bank-test). However, the model is still miscategorizing many clients. The confusion matrix (@tbl-bank-confusion) shows that the model has more false negatives than true positives. A false negative means a likely subscriber is never called, so the bank loses a sale and the client misses a product that suited them. Additionally, the model also has a large number of false positives, which may be harmful to the bank if resources are scarce and efficient allocation is needed.
 
 ```{r}
 #| label: tbl-bank-confusion
