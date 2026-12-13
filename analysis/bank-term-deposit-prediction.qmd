@@ -13,6 +13,25 @@ bibliography: references.bib
 knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
 ```
 
+```{r}
+#| label: load-results
+#| include: false
+library(readr)
+
+target <- read_csv("../results/eda/eda-target-distribution.csv", show_col_types = FALSE)
+test_scores <- read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
+confusion <- read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE)
+
+threshold <- 0.15
+pct_subscribed <- round(target$perc[target$is_deposit == "yes"])
+n_train <- sum(target$n)
+n_test <- sum(confusion$Actual_yes, confusion$Actual_no)
+n_total <- n_train + n_test
+test_f1 <- test_scores$`F1 (%)` / 100
+n_subscribers_test <- sum(confusion$Actual_yes)
+n_found <- confusion$Actual_yes[confusion$Predicted == "yes"]
+```
+
 # Summary
 
 Only a small share of clients contacted through phone sales agree to subscribe to a term deposit: in our data, about 12% of contacted clients subscribed. Because every call costs the bank money and staff time, this makes phone marketing costly. In this project we aim to improve the efficiency of this type of marketing by asking whether information available before a call (a client's demographic characteristics, financial health and the outcome of the previous campaign) can predict whether the client will subscribe. We trained a logistic regression model on the UCI Bank Marketing dataset [@moro2014data]. On the test set, the model had an F1 of 0.3507 and correctly identified 472 of the 1,058 actual subscribers. These results suggest that pre-call information carries some useful signal, but at the tuned 0.15 classification threshold the model still missed most subscribers. The model also assumes linear relationships, which may miss patterns such as the U-shaped relationship between age and subscription, and it was evaluated on a single test split, so its performance in future campaigns may differ.
