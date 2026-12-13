@@ -28,7 +28,7 @@ results/eda/eda-target-distribution.csv: scripts/eda.R R/summarize_category.R da
 		--output-dir=results/eda
 
 # 4. Threshold tuning, model fitting and test-set evaluation
-results/model/bank_test_scores.csv: scripts/model_evaluation_and_fitting.R data/processed/bank_train.csv data/processed/bank_test.csv
+results/model/bank_test_scores.csv: scripts/model_evaluation_and_fitting.R R/validate_threshold.R data/processed/bank_train.csv data/processed/bank_test.csv
 	Rscript scripts/model_evaluation_and_fitting.R \
 		--input=data/processed/bank_train.csv \
 		--test=data/processed/bank_test.csv \

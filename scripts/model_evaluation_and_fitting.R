@@ -17,17 +17,16 @@ suppressPackageStartupMessages({
   library(tidymodels)
 })
 
+source("R/validate_threshold.R")
+
 args <- docopt::docopt(usage)
 
 input_path <- args[["--input"]]
 test_path  <- args[["--test"]]
 output_dir <- args[["--output-dir"]]
-threshold  <- as.numeric(args[["--threshold"]])
+threshold <- validate_threshold(args[["--threshold"]])
 seed       <- as.integer(args[["--seed"]])
 
-if (is.na(threshold) || threshold < 0 || threshold > 1) {
-  stop("--threshold must be a number between 0 and 1.")
-}
 if (is.na(seed)) {
   stop("--seed must be a whole number.")
 }
