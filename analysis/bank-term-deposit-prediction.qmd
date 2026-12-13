@@ -88,13 +88,13 @@ We divided the explanatory variables used in this analysis into three groups, sh
 | Financial health | Credit default, average yearly account balance (euros), housing loan, personal loan |
 | Previous decision | Outcome of the previous marketing campaign (success, failure, other or unknown) |
 
-: Explanatory variables used in this analysis, grouped by type. {#tbl-variables}
+: Explanatory variables used in this analysis, grouped by type.
 
 The data was downloaded by `scripts/download_data.R`. It was then cleaned, checked with data validation tests and split into training and test sets by `scripts/cleaning_validation_split.R`.
 
 ## Analysis
 
-We used logistic regression to predict whether a client would subscribe to a term deposit. The outcome is binary, and logistic regression estimates a subscription probability for each client. These probabilities allow the bank to rank clients for outreach, while the model coefficients help explain how each predictor is associated with subscription when the other predictors are held fixed. Because only a small proportion of clients subscribed, the default classification threshold of 0.50 can miss many actual subscribers. Lowering the threshold can identify more subscribers, but it can also flag more clients who do not subscribe. We therefore used stratified five-fold cross-validation on the training set to examine how different thresholds affect precision, recall, and F1. We chose our threshold with F1 being the classification metric, as the goal is determining clients who might buy the term deposits and missing clients who would buy and calling many who won't is bad for the banks profits and resource allocation.
+We used logistic regression to predict whether a client would subscribe to a term deposit. The model estimates a subscription probability for each client, which lets the bank rank clients for outreach, while its coefficients show how each predictor relates to subscription with the other predictors held fixed. Because few clients subscribed, the default 0.50 threshold misses many actual subscribers. Lowering it catches more subscribers but also flags more non-subscribers. We therefore used stratified five-fold cross-validation on the training set to examine how different thresholds affect precision, recall, and F1. We aim to balance false positives and false negatives, but lean slightly toward higher recall, since reaching additional subscribers is worth the cost of contacting some non-subscribers. We therefore selected the threshold that maximized F1, using recall to break ties or near-ties.
 
 Before any exploration or modelling, the data was split into a training set (80%, `r format(n_train, big.mark = ",")` clients) and a test set (20%, `r format(n_test, big.mark = ",")` clients), so that the test set did not influence any of our decisions. The analysis was carried out in R [@rcore2026] using the tidyverse [@wickham2019] for data wrangling and visualization and tidymodels [@kuhn2020] for modelling. All variables were standardized just prior to model fitting.
 

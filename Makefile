@@ -22,7 +22,7 @@ data/processed/bank_train.csv data/processed/bank_test.csv: scripts/cleaning_val
 		--output-dir=data/processed
 
 # 3. Exploratory data analysis tables and figures
-results/eda/eda-target-distribution.csv: scripts/eda.R R/summarize_category.R data/processed/bank_train.csv
+results/eda/eda-target-distribution.csv: scripts/eda.R R/summarize_category.R R/summarize_numeric.R R/plot_subscription_by_category.R data/processed/bank_train.csv
 	Rscript scripts/eda.R \
 		--input=data/processed/bank_train.csv \
 		--output-dir=results/eda
