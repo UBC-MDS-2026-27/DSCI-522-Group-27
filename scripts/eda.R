@@ -3,6 +3,7 @@ library(ggplot2)
 library(docopt)
 
 source("R/summarize_category.R")
+source("R/summarize_numeric.R")
 
 usage <- "Generate exploratory summaries for the bank marketing training set.
 
@@ -32,16 +33,7 @@ bank_demo_df <- bank_df |> select(age, marital, job, education, y) |>
   rename(is_deposit = y)
 
 # Summary statistics for client age.
-bank_demo_df |>
-  summarise(
-    mean = mean(age, na.rm = TRUE),
-    sd = sd(age, na.rm = TRUE),
-    min = min(age, na.rm = TRUE),
-    q1 = quantile(age, 0.25, na.rm = TRUE),
-    median = median(age, na.rm = TRUE),
-    q3 = quantile(age, 0.75, na.rm = TRUE),
-    max = max(age, na.rm = TRUE)
-  ) |>
+summarize_numeric(bank_demo_df, "age") |>
   readr::write_csv(file.path(output_dir, "eda-age-summary.csv"))
 
 age_distribution_plot <- ggplot(bank_demo_df, aes(x = age)) +
@@ -61,17 +53,7 @@ ggsave(
 )
 
 # Summary statistics for client age, by term deposit subscription.
-bank_demo_df |>
-  group_by(is_deposit) |>
-  summarise(
-    mean = mean(age, na.rm = TRUE),
-    sd = sd(age, na.rm = TRUE),
-    min = min(age, na.rm = TRUE),
-    q1 = quantile(age, 0.25, na.rm = TRUE),
-    median = median(age, na.rm = TRUE),
-    q3 = quantile(age, 0.75, na.rm = TRUE),
-    max = max(age, na.rm = TRUE)
-  ) |>
+summarize_numeric(bank_demo_df, "age", group_col = "is_deposit") |>
   readr::write_csv(file.path(output_dir, "eda-age-by-deposit.csv"))
 
 age_density_by_deposit_plot <- ggplot(bank_demo_df, aes(x = age, fill = is_deposit)) +
@@ -324,17 +306,7 @@ bank_fin_df |>
   readr::write_csv(file.path(output_dir, "eda-loan-status-subscription.csv"))
 
 # Summary statistics for client account balance.
-bank_fin_df |>
-  summarise(
-    mean = mean(balance, na.rm = TRUE),
-    sd = sd(balance, na.rm = TRUE),
-    min = min(balance, na.rm = TRUE),
-    q1 = quantile(balance, 0.25, na.rm = TRUE),
-    median = median(balance, na.rm = TRUE),
-    q3 = quantile(balance, 0.75, na.rm = TRUE),
-    max = max(balance, na.rm = TRUE),
-    perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)
-  ) |>
+summarize_numeric(bank_fin_df, "balance", perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)) |>
   readr::write_csv(file.path(output_dir, "eda-balance-summary.csv"))
 
 balance_distribution_plot <- ggplot(bank_fin_df, aes(x = balance)) +
@@ -355,18 +327,7 @@ ggsave(
 )
 
 # Summary statistics for client account balance, by term deposit subscription.
-bank_fin_df |>
-  group_by(is_deposit) |>
-  summarise(
-    mean = mean(balance, na.rm = TRUE),
-    sd = sd(balance, na.rm = TRUE),
-    min = min(balance, na.rm = TRUE),
-    q1 = quantile(balance, 0.25, na.rm = TRUE),
-    median = median(balance, na.rm = TRUE),
-    q3 = quantile(balance, 0.75, na.rm = TRUE),
-    max = max(balance, na.rm = TRUE),
-    perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)
-  ) |>
+summarize_numeric(bank_fin_df, "balance", group_col = "is_deposit", perc_negative = round(mean(balance < 0, na.rm = TRUE) * 100, 2)) |>
   readr::write_csv(file.path(output_dir, "eda-balance-by-deposit.csv"))
 
 balance_density_by_deposit_plot <- ggplot(bank_fin_df, aes(x = balance, fill = is_deposit)) +
