@@ -1,7 +1,6 @@
 library(docopt)
 # Downloading raw data
-# The download is skipped if the file is already present, so re-knitting doesn't
-# hit the server each time.
+# Reuse the existing ZIP archive to avoid downloading it again.
 usage <- "Download and extract the UCI Bank Marketing dataset.
 
 Usage:
