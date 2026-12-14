@@ -33,7 +33,6 @@ if (is.na(seed)) {
 
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 
-# Read in training data
 train_df <- read_csv(input_path, show_col_types = FALSE)
 
 predictor_cols <- c(

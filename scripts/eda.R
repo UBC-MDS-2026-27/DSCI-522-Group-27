@@ -29,7 +29,6 @@ bank_df |>
   mutate(perc = round(n / sum(n) * 100, 2)) |>
   readr::write_csv(file.path(output_dir, "eda-target-distribution.csv"))
 
-#### Filter the columns age, marital, job, education and the target column y
 bank_demo_df <- bank_df |> select(age, marital, job, education, y) |>
   rename(is_deposit = y)
 
@@ -152,7 +151,6 @@ ggsave(
   dpi = 300
 )
 
-#### Filter the columns default, balance, housing, loan and the target columns of y
 bank_fin_df <- bank_df |> select(default, balance, housing, loan, y) |>
   rename(is_deposit = y)
 
