@@ -53,8 +53,8 @@ COPY renv.lock .Rprofile ./
 COPY renv/activate.R renv/
 RUN Rscript -e "renv::restore()"
 
-# On a Linux laptop, remove the # from the next line.
-# (sshd wants root to own the key file, but on Linux the mounted one is yours.)
+# Let sshd accept the mounted key file even when it isn't owned by root
+# (on Linux hosts the mounted key belongs to the user, not root).
 RUN echo "StrictModes no" > /etc/ssh/sshd_config.d/container.conf
 
 # Added to deal with Error (255): Missing privilege separation directory: /run/sshd

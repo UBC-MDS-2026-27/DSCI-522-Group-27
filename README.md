@@ -19,7 +19,7 @@ under a CC BY 4.0 license.
 ## Report
 
 The final report is available here:
-<https://ubc-mds-2026-27.github.io/DSCI-522-Group-27/>
+<https://ubc-mds-2026-27.github.io/DSCI-522-Group-27-Term-Deposit-Predictor/>
 
 The source is [`analysis/bank-term-deposit-prediction.qmd`](analysis/bank-term-deposit-prediction.qmd).
 
@@ -28,15 +28,15 @@ The source is [`analysis/bank-term-deposit-prediction.qmd`](analysis/bank-term-d
 Run the analysis in Docker to use the same versions of R, Quarto, and the
 required R packages as the project team.
 The project's Docker image is published on
-[Docker Hub](https://hub.docker.com/r/jse30/dsci-522-group-27).
+[Docker Hub](https://hub.docker.com/r/jse30/dsci-522-group-27-term-deposit-predictor).
 
 ### Set up the project
 
 Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it before running the commands below. In a terminal, clone the repository and move into it.
 
 ```bash
-git clone https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27.git
-cd DSCI-522-Group-27
+git clone https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27-Term-Deposit-Predictor.git
+cd DSCI-522-Group-27-Term-Deposit-Predictor
 ```
 Run the remaining commands from the repository root.
 
