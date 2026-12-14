@@ -7,10 +7,8 @@ services:
     # Added following to deal with Error (255): Missing privilege separation directory: /run/sshd  
     # Build the image from the Dockerfile in this repository.
     build: .
-    # CHANGE THIS LINE once: your Docker Hub username / your GitHub repository's
-    # name in lowercase, with the sha- tag your workflow pushed (not latest).
-    # After that, the workflow updates the tag for you.
-    image: jse30/dsci-522-group-27:sha-7f9d30c
+    # Image published by the GitHub Actions workflow; the tag is updated automatically.
+    image: jse30/dsci-522-group-27-term-deposit-predictor:sha-5295e3f
     ports:
       # 2222 on your computer, 22 (ssh) in the container
       - "2222:22" 
