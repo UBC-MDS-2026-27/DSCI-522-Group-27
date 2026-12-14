@@ -22,6 +22,35 @@ target <- read_csv("../results/eda/eda-target-distribution.csv", show_col_types 
 test_scores <- read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
 confusion <- read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE)
 thresholds <- read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE)
+
+# EDA result files
+eda <- "../results/eda/"
+age_summary <- read_csv(paste0(eda, "eda-age-summary.csv"), show_col_types = FALSE)
+age_groups <- read_csv(paste0(eda, "eda-age-group-subscription.csv"), show_col_types = FALSE)
+marital_tbl <- read_csv(paste0(eda, "eda-marital-subscription.csv"), show_col_types = FALSE)
+job_tbl <- read_csv(paste0(eda, "eda-job-subscription.csv"), show_col_types = FALSE)
+education_tbl <- read_csv(paste0(eda, "eda-education-subscription.csv"), show_col_types = FALSE)
+default_tbl <- read_csv(paste0(eda, "eda-credit-default-subscription.csv"), show_col_types = FALSE)
+housing_tbl <- read_csv(paste0(eda, "eda-housing-loan-subscription.csv"), show_col_types = FALSE)
+loan_tbl <- read_csv(paste0(eda, "eda-personal-loan-subscription.csv"), show_col_types = FALSE)
+any_loan_tbl <- read_csv(paste0(eda, "eda-any-loan-subscription.csv"), show_col_types = FALSE)
+balance_summary <- read_csv(paste0(eda, "eda-balance-summary.csv"), show_col_types = FALSE)
+balance_by_deposit <- read_csv(paste0(eda, "eda-balance-by-deposit.csv"), show_col_types = FALSE)
+balance_by_default <- read_csv(paste0(eda, "eda-balance-by-default.csv"), show_col_types = FALSE)
+
+# EDA helpers: the first column of each category table holds the category names
+rate_of <- function(data, value) round(data$perc_yes[data[[1]] == value])
+share_of <- function(data, value, digits = 0) round(data$perc[data[[1]] == value], digits)
+
+# subscription rate for ages 36-55 (two age groups combined)
+mid_age <- age_groups[age_groups$age_group %in% c("36-45", "46-55"), ]
+rate_age_36_55 <- round(sum(mid_age$n_yes) / sum(mid_age$n) * 100)
+
+# account balance
+median_balance_yes <- round(balance_by_deposit$median[balance_by_deposit$is_deposit == "yes"])
+median_balance_no <- round(balance_by_deposit$median[balance_by_deposit$is_deposit == "no"])
+median_balance_default <- balance_by_default$median_balance[balance_by_default$default == "yes"]
+
 fmt <- function(x) format(x, big.mark = ",")
 
 threshold <- 0.15
@@ -120,7 +149,7 @@ readr::read_csv("../results/eda/eda-target-distribution.csv", show_col_types = F
   )
 ```
 
-As shown in @tbl-target, the target is imbalanced: only about 12% of clients subscribed.
+As shown in @tbl-target, the target is imbalanced: only about `r pct_subscribed`% of clients subscribed.
 
 ### Demographic variables
 
@@ -140,7 +169,7 @@ readr::read_csv("../results/eda/eda-age-summary.csv", show_col_types = FALSE) |>
 
 ![Distribution of client age.](../results/eda/eda-age-distribution.png){#fig-age-distribution}
 
-Age is right-skewed, ranging from 18 to 95 with a median of 39.
+Age is right-skewed, ranging from `r age_summary$min` to `r age_summary$max` with a median of `r age_summary$median`.
 
 ```{r}
 #| label: tbl-age-by-deposit
@@ -170,7 +199,7 @@ readr::read_csv("../results/eda/eda-age-group-subscription.csv", show_col_types 
 
 ![Term deposit subscription by age group.](../results/eda/eda-age-group-subscription.png){#fig-age-groups}
 
-Subscription is U-shaped by age: about 25% for ages 25 or younger, 9% for ages 36-55, and 43% for ages over 65.
+Subscription is U-shaped by age: about `r rate_of(age_groups, "18-25")`% for ages 25 or younger, `r rate_age_36_55`% for ages 36-55, and `r rate_of(age_groups, "66+")`% for ages over 65.
 
 #### Marital status
 
@@ -189,7 +218,7 @@ readr::read_csv("../results/eda/eda-marital-subscription.csv", show_col_types = 
 
 ![Term deposit subscription by marital status.](../results/eda/eda-marital-subscription.png){#fig-marital}
 
-Most clients are married (60%). Single clients subscribed most (15%) and married least (10%).
+Most clients are married (`r share_of(marital_tbl, "married")`%). Single clients subscribed most (`r rate_of(marital_tbl, "single")`%) and married least (`r rate_of(marital_tbl, "married")`%).
 
 #### Job
 
@@ -208,7 +237,7 @@ readr::read_csv("../results/eda/eda-job-subscription.csv", show_col_types = FALS
 
 ![Term deposit subscription by job type.](../results/eda/eda-job-subscription.png){#fig-job}
 
-Students (29%) and retirees (23%) subscribed most; blue-collar workers (7%) least.
+Students (`r rate_of(job_tbl, "student")`%) and retirees (`r rate_of(job_tbl, "retired")`%) subscribed most; blue-collar workers (`r rate_of(job_tbl, "blue-collar")`%) least.
 
 #### Education
 
@@ -227,7 +256,7 @@ readr::read_csv("../results/eda/eda-education-subscription.csv", show_col_types 
 
 ![Term deposit subscription by education level.](../results/eda/eda-education-subscription.png){#fig-education}
 
-Subscription rises with education: 9% (primary), 11% (secondary), 15% (tertiary).
+Subscription rises with education: `r rate_of(education_tbl, "primary")`% (primary), `r rate_of(education_tbl, "secondary")`% (secondary), `r rate_of(education_tbl, "tertiary")`% (tertiary).
 
 ### Financial health variables
 
@@ -248,7 +277,7 @@ readr::read_csv("../results/eda/eda-credit-default-subscription.csv", show_col_t
 
 ![Term deposit subscription by credit default status.](../results/eda/eda-credit-default-subscription.png){#fig-default}
 
-Under 2% of clients are in default; they subscribed at 6% vs 12% for others.
+Only `r share_of(default_tbl, "yes", 1)`% of clients are in default; they subscribed at `r rate_of(default_tbl, "yes")`% vs `r rate_of(default_tbl, "no")`% for others.
 
 #### Housing loan
 
@@ -267,7 +296,7 @@ readr::read_csv("../results/eda/eda-housing-loan-subscription.csv", show_col_typ
 
 ![Term deposit subscription by housing loan status.](../results/eda/eda-housing-loan-subscription.png){#fig-housing}
 
-Clients without a housing loan subscribed at 17%, over twice the rate of those with one (8%).
+Clients without a housing loan subscribed at `r rate_of(housing_tbl, "no")`%, over twice the rate of those with one (`r rate_of(housing_tbl, "yes")`%).
 
 #### Personal loan
 
@@ -286,7 +315,7 @@ readr::read_csv("../results/eda/eda-personal-loan-subscription.csv", show_col_ty
 
 ![Term deposit subscription by personal loan status.](../results/eda/eda-personal-loan-subscription.png){#fig-loan}
 
-Clients with a personal loan subscribed at 7% vs 13% for those without.
+Clients with a personal loan subscribed at `r rate_of(loan_tbl, "yes")`% vs `r rate_of(loan_tbl, "no")`% for those without.
 
 #### Combined loan burden
 
@@ -315,7 +344,7 @@ readr::read_csv("../results/eda/eda-loan-status-subscription.csv", show_col_type
   )
 ```
 
-Clients with no loans subscribed at 18% vs 8% for those with at least one.
+Clients with no loans subscribed at `r rate_of(any_loan_tbl, "No")`% vs `r rate_of(any_loan_tbl, "Yes")`% for those with at least one.
 
 #### Account balance
 
@@ -334,7 +363,7 @@ readr::read_csv("../results/eda/eda-balance-summary.csv", show_col_types = FALSE
 
 ![Distribution of account balance (zoomed in).](../results/eda/eda-balance-distribution.png){#fig-balance-distribution}
 
-Balance is strongly right-skewed (median 450, mean 1,370 euros), and 8% of clients are negative.
+Balance is strongly right-skewed (median `r round(balance_summary$median)`, mean `r fmt(round(balance_summary$mean))` euros), and `r round(balance_summary$perc_negative)`% of clients are negative.
 
 ```{r}
 #| label: tbl-balance-by-deposit
@@ -353,7 +382,7 @@ readr::read_csv("../results/eda/eda-balance-by-deposit.csv", show_col_types = FA
 
 ![Account balance by term deposit subscription (zoomed in).](../results/eda/eda-balance-boxplot-by-deposit.png){#fig-balance-boxplot}
 
-Subscribers have a higher median balance (710 vs 420 euros), but the distributions overlap heavily.
+Subscribers have a higher median balance (`r median_balance_yes` vs `r median_balance_no` euros), but the distributions overlap heavily.
 
 ```{r}
 #| label: tbl-balance-by-default
@@ -368,11 +397,11 @@ readr::read_csv("../results/eda/eda-balance-by-default.csv", show_col_types = FA
   )
 ```
 
-Clients in default have a median balance of -5 euros, so credit default and account balance overlap.
+Clients in default have a median balance of `r median_balance_default` euros, so credit default and account balance overlap.
 
 ### Summary of exploratory findings
 
-Among the demographic variables, age and job showed the largest differences in subscription rate. Subscription followed a U-shaped pattern by age, being highest for the youngest and oldest clients, while education and marital status showed smaller differences. Among the financial health variables, having a housing loan, a personal loan or a credit default was associated with lower subscription, and a higher account balance was associated with slightly higher subscription. Because the target is imbalanced, with about 12% of clients subscribing, we evaluated models using F1 instead of accuracy. We also want to balance out recall and precision as both false positives and negatives are harmful to the banks profits and resources.
+Among the demographic variables, age and job showed the largest differences in subscription rate. Subscription followed a U-shaped pattern by age, being highest for the youngest and oldest clients, while education and marital status showed smaller differences. Among the financial health variables, having a housing loan, a personal loan or a credit default was associated with lower subscription, and a higher account balance was associated with slightly higher subscription. Because the target is imbalanced, with about `r pct_subscribed`% of clients subscribing, we evaluated models using F1 instead of accuracy. We also want to balance out recall and precision as both false positives and negatives are harmful to the bank's profits and resources.
 
 ## Preprocessing
 
