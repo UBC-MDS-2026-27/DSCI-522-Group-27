@@ -22,6 +22,35 @@ target <- read_csv("../results/eda/eda-target-distribution.csv", show_col_types 
 test_scores <- read_csv("../results/model/bank_test_scores.csv", show_col_types = FALSE)
 confusion <- read_csv("../results/model/bank_test_confusion_matrix.csv", show_col_types = FALSE)
 thresholds <- read_csv("../results/model/bank_thresholds.csv", show_col_types = FALSE)
+
+# EDA result files
+eda <- "../results/eda/"
+age_summary <- read_csv(paste0(eda, "eda-age-summary.csv"), show_col_types = FALSE)
+age_groups <- read_csv(paste0(eda, "eda-age-group-subscription.csv"), show_col_types = FALSE)
+marital_tbl <- read_csv(paste0(eda, "eda-marital-subscription.csv"), show_col_types = FALSE)
+job_tbl <- read_csv(paste0(eda, "eda-job-subscription.csv"), show_col_types = FALSE)
+education_tbl <- read_csv(paste0(eda, "eda-education-subscription.csv"), show_col_types = FALSE)
+default_tbl <- read_csv(paste0(eda, "eda-credit-default-subscription.csv"), show_col_types = FALSE)
+housing_tbl <- read_csv(paste0(eda, "eda-housing-loan-subscription.csv"), show_col_types = FALSE)
+loan_tbl <- read_csv(paste0(eda, "eda-personal-loan-subscription.csv"), show_col_types = FALSE)
+any_loan_tbl <- read_csv(paste0(eda, "eda-any-loan-subscription.csv"), show_col_types = FALSE)
+balance_summary <- read_csv(paste0(eda, "eda-balance-summary.csv"), show_col_types = FALSE)
+balance_by_deposit <- read_csv(paste0(eda, "eda-balance-by-deposit.csv"), show_col_types = FALSE)
+balance_by_default <- read_csv(paste0(eda, "eda-balance-by-default.csv"), show_col_types = FALSE)
+
+# EDA helpers: the first column of each category table holds the category names
+rate_of <- function(data, value) round(data$perc_yes[data[[1]] == value])
+share_of <- function(data, value, digits = 0) round(data$perc[data[[1]] == value], digits)
+
+# subscription rate for ages 36-55 (two age groups combined)
+mid_age <- age_groups[age_groups$age_group %in% c("36-45", "46-55"), ]
+rate_age_36_55 <- round(sum(mid_age$n_yes) / sum(mid_age$n) * 100)
+
+# account balance
+median_balance_yes <- round(balance_by_deposit$median[balance_by_deposit$is_deposit == "yes"])
+median_balance_no <- round(balance_by_deposit$median[balance_by_deposit$is_deposit == "no"])
+median_balance_default <- balance_by_default$median_balance[balance_by_default$default == "yes"]
+
 fmt <- function(x) format(x, big.mark = ",")
 
 threshold <- 0.15
