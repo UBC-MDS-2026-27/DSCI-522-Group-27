@@ -35,13 +35,13 @@ TARGET_LEVELS <- c("no", "yes")
 NUMERIC_FEATURES <- c("age", "balance")
 
 # the data set is documented to have none
-MAX_MISSING = 0
+MAX_MISSING <- 0
 # each class should make up at least this share of the rows
-MIN_CLASS_SHARE = 0.1
+MIN_CLASS_SHARE <- 0.1
 # a feature that almost gives away the choice suggests a data leak
-MAX_TARGET_CORRELATION = 0.9
+MAX_TARGET_CORRELATION <- 0.9
 # a pair of features this similar suggests a copied column...
-MAX_FEATURE_CORRELATION = 0.95
+MAX_FEATURE_CORRELATION <- 0.95
 
 # Stops with a readable list of every failed step in an interrogated agent
 stop_if_failed <- function(agent, message) {
