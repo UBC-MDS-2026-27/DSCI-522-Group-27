@@ -13,10 +13,10 @@
 -   **Peer review (reviewer: @vespersword, comment 1):** Fix tidyverse style errors in `cleaning_validation_split.R` (lines 38-44).
     Changed the four threshold constants to use `<-` for assignment instead of `=`, matching the tidyverse style guide and the rest of the script. ([#110](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/110))
 -   **Peer review (reviewer: @NitpreetB, comment 2):** removed outdated template comments.
-    Rewrote the comments in `Dockerfile` and `docker-compose.yml` so they describe the current setup. ([#<PR>](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/<PR>))
+    Rewrote the comments in `Dockerfile` and `docker-compose.yml` so they describe the current setup. ([#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/111))
 -   **Peer review (reviewer: @AnushkaSeth, comment 3):** improved writing clarity in the report.
-    Corrected the Methods description of preprocessing and fixed capitalization in the training-set evaluation section. ([#<PR>](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/<PR>))
+    Corrected the Methods description of preprocessing and fixed capitalization in the training-set evaluation section. ([#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/111))
 -   **TA feedback:** code for training the model was not shown but executed.
     Moved model training into `scripts/model_evaluation_and_fitting.R` ([#58](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/58)), and changed the report to only read the saved tables and figures from `results/model/` ([#62](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27/pull/62)).
 -   **TA feedback and peer review (reviewer: @AnushkaSeth, comment 1):** renamed the repository to `DSCI-522-Group-27-Term-Deposit-Predictor`.
-    Updated the GitHub About description and the links in `README.md` and `LICENSE.md`. ([#<PR>](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27-Term-Deposit-Predictor/pull/<PR>))
+    Updated the GitHub About description and the links in `README.md` and `LICENSE.md`. ([#111](https://github.com/UBC-MDS-2026-27/DSCI-522-Group-27-Term-Deposit-Predictor/pull/111))
