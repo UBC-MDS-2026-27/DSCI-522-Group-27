@@ -8,7 +8,7 @@ services:
     # Build the image from the Dockerfile in this repository.
     build: .
     # Image published by the GitHub Actions workflow; the tag is updated automatically.
-    image: jse30/dsci-522-group-27:sha-7f9d30c
+    image: jse30/dsci-522-group-27-term-deposit-predictor:sha-5295e3f
     ports:
       # 2222 on your computer, 22 (ssh) in the container
       - "2222:22" 
